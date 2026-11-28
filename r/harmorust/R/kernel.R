@@ -42,6 +42,13 @@
       return(normalizePath(path, winslash = "/", mustWork = TRUE))
     }
   }
+  if (identical(R.version$os, "emscripten")) {
+    stop(
+      "harmorust runs its Rust kernel as a subprocess, which webR / ",
+      "WebAssembly does not support. Use a native R installation.",
+      call. = FALSE
+    )
+  }
   stop(
     "Could not find the harmorust binary. A source install builds it into ",
     "the package bin directory. You can also run ",
@@ -70,6 +77,19 @@
   }
   vals <- readBin(con, what = "double", n = nr * nc, size = 4L, endian = "little")
   matrix(vals, nrow = nr, ncol = nc, byrow = TRUE)
+}
+
+.run_harmorust_cli <- function(bin, args, stdin, stdout, stderr, ncores) {
+  previous <- Sys.getenv("RAYON_NUM_THREADS", unset = NA_character_)
+  on.exit({
+    if (is.na(previous)) {
+      Sys.unsetenv("RAYON_NUM_THREADS")
+    } else {
+      Sys.setenv(RAYON_NUM_THREADS = previous)
+    }
+  }, add = TRUE)
+  Sys.setenv(RAYON_NUM_THREADS = as.character(max(1L, as.integer(ncores))))
+  system2(bin, args = args, stdin = stdin, stdout = stdout, stderr = stderr)
 }
 
 #' Run the Rust Harmony kernel via binary stdin/stdout (`run-bin`).
@@ -130,13 +150,13 @@
     message("Running harmorust kernel (", bin, " run-bin)")
   }
 
-  status <- system2(
+  status <- .run_harmorust_cli(
     bin,
     args = "run-bin",
     stdin = tmp_in,
     stdout = tmp_out,
     stderr = tmp_err,
-    env = sprintf("RAYON_NUM_THREADS=%d", max(1L, as.integer(ncores)))
+    ncores = ncores
   )
   err <- if (file.exists(tmp_err)) {
     paste(readLines(tmp_err, warn = FALSE), collapse = "\n")
@@ -207,13 +227,13 @@
   if (isTRUE(verbose)) {
     message("Falling back to harmorust JSON run")
   }
-  status <- system2(
+  status <- .run_harmorust_cli(
     bin,
     args = "run",
     stdin = tmp_in,
     stdout = tmp_out,
     stderr = tmp_err,
-    env = sprintf("RAYON_NUM_THREADS=%d", max(1L, as.integer(ncores)))
+    ncores = ncores
   )
   err <- if (file.exists(tmp_err)) {
     paste(readLines(tmp_err, warn = FALSE), collapse = "\n")

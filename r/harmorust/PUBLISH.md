@@ -21,7 +21,7 @@ Always **upsert** the harmorust object and leave every other entry unchanged:
   "package": "harmorust",
   "url": "https://github.com/NebilI/harmony-rs",
   "subdir": "r/harmorust",
-  "branch": "v0.1.0"
+  "branch": "v0.1.1"
 }
 ```
 
@@ -82,9 +82,8 @@ These cannot be done from the package tree:
 4. Confirm the [R-universe GitHub app](https://github.com/apps/r-universe)
    is installed on the `NebilI` account (all repos, or at least
    `harmony-rs`, `seurust`, and `NebilI.r-universe.dev`).
-5. After a Windows/wasm install fix lands on `main`, cut a **new tag**
-   (for example `0.1.1`) so r-universe rebuilds that commit. The live
-   dashboard still tracks `v0.1.0`.
+5. R-universe only rebuilds when the registry `branch` moves, so install
+   fixes on `main` need a version bump (see *Release a new version*).
 
 ## Install
 

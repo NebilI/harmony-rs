@@ -33,7 +33,7 @@ remotes::install_github("NebilI/harmony-rs", subdir = "r/harmorust")
 ### From a release tarball
 
 ```r
-install.packages("harmorust_0.1.0.tar.gz", repos = NULL, type = "source")
+install.packages("harmorust_0.1.1.tar.gz", repos = NULL, type = "source")
 ```
 
 Source installs compile the `harmorust` CLI and put it in the package `bin`
