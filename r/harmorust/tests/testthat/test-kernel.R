@@ -32,3 +32,28 @@ test_that("RunHarmony returns a same-shaped embedding", {
   expect_equal(dim(out), dim(pcs))
   expect_false(anyNA(out))
 })
+
+test_that("CLI inherits thread count without changing the caller's environment", {
+  previous <- Sys.getenv("RAYON_NUM_THREADS", unset = NA_character_)
+  on.exit({
+    if (is.na(previous)) Sys.unsetenv("RAYON_NUM_THREADS") else
+      Sys.setenv(RAYON_NUM_THREADS = previous)
+  }, add = TRUE)
+
+  tmp_in <- tempfile()
+  tmp_out <- tempfile()
+  tmp_err <- tempfile()
+  on.exit(unlink(c(tmp_in, tmp_out, tmp_err)), add = TRUE)
+  file.create(tmp_in)
+  rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
+  args <- c("-e", shQuote('cat(Sys.getenv("RAYON_NUM_THREADS"), "\\n", sep = "")'))
+
+  for (original in c(NA_character_, "7")) {
+    if (is.na(original)) Sys.unsetenv("RAYON_NUM_THREADS") else
+      Sys.setenv(RAYON_NUM_THREADS = original)
+    status <- .run_harmorust_cli(rscript, args, tmp_in, tmp_out, tmp_err, 2L)
+    expect_identical(as.integer(status), 0L)
+    expect_identical(readLines(tmp_out), "2")
+    expect_identical(Sys.getenv("RAYON_NUM_THREADS", unset = NA_character_), original)
+  }
+})

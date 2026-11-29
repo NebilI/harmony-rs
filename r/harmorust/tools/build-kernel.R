@@ -44,7 +44,24 @@ find_cargo <- function() {
   )
 }
 
+is_wasm_build <- function(cargo = "") {
+  nzchar(Sys.getenv("EM_HOST_CARGO")) ||
+    grepl("emcc", Sys.getenv("CC"), fixed = TRUE) ||
+    grepl("rwasm", cargo, fixed = TRUE)
+}
+
+# webR cannot spawn subprocesses, so a CLI binary is useless there, and the
+# emscripten target emits harmorust.js/.wasm rather than an executable.
+skip_if_wasm <- function(cargo = "") {
+  if (is_wasm_build(cargo)) {
+    message("WebAssembly build detected: skipping the harmorust CLI build.")
+    quit(save = "no", status = 0)
+  }
+}
+
+skip_if_wasm()
 cargo <- find_cargo()
+skip_if_wasm(cargo)
 crate_dir <- src_file(pkg_root, "tools", "rust")
 manifest <- src_file(crate_dir, "Cargo.toml")
 if (!file.exists(manifest)) {

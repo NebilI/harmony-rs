@@ -14,7 +14,7 @@ type separation   3.21 → 3.21
 
 `nclust = 1` reduces to ordinary ridge regression and removes a global batch shift (2.75 → 0.02), which is the diagnostic Harmony itself documents.
 
-## Install the R package (0.1.0)
+## Install the R package (0.1.1)
 
 [![r-universe version](https://NebilI.r-universe.dev/harmorust/badges/version)](https://NebilI.r-universe.dev/harmorust)
 
@@ -75,6 +75,12 @@ See [PARITY.md](PARITY.md) for the Harmony 2.0.5 checklist: API surface, speed t
 ## Run the Rust kernel
 
 Needs a Rust toolchain (`rustc` ≥ 1.89).
+
+Or run the Linux checks (cargo tests, parity gate, `R CMD check`) in Docker without installing R or Rust locally:
+
+```sh
+./scripts/docker-check.sh          # or: rust | r
+```
 
 ```sh
 cargo test -p harmorust
