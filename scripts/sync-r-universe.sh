@@ -172,7 +172,7 @@ def upsert(data, package, url, subdir, branch):
                 changed = True
             updated.append(entry)
         else:
-            # Keep every other entry (including seurust) byte-for-byte.
+            # Keep every other entry (including seurust) unchanged.
             updated.append(item)
     if not seen:
         updated.append(entry)
@@ -308,6 +308,11 @@ else
     fetch_status="404"
   elif [[ "$http_code" != "200" ]]; then
     echo "Failed to fetch packages.json (HTTP ${http_code}); refusing to overwrite the registry" >&2
+    if [[ "$http_code" == "401" ]]; then
+      echo "::error::GitHub rejected R_UNIVERSE_REGISTRY_TOKEN. Replace the Actions secret with a valid, unexpired token for ${REGISTRY_SLUG} with Contents read/write permission, then retry the failed publish job." >&2
+    elif [[ "$http_code" == "403" ]]; then
+      echo "::error::GitHub denied access to ${REGISTRY_SLUG}. Check R_UNIVERSE_REGISTRY_TOKEN repository access, Contents read/write permission, and any required organization approval or API rate limits before retrying." >&2
+    fi
     exit 1
   else
     fetch_status="200"

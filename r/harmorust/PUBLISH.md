@@ -68,6 +68,24 @@ secrets (a PAT that can push to
 [`NebilI/NebilI.r-universe.dev`](https://github.com/NebilI/NebilI.r-universe.dev)).
 It is never stored in this repository.
 
+### Recover from registry authentication failures
+
+If the sync step reports **HTTP 401**, GitHub rejected the token (for example,
+it expired or was revoked). Replace `R_UNIVERSE_REGISTRY_TOKEN` in
+**NebilI/harmony-rs → Settings → Secrets and variables → Actions** with a valid
+token. Prefer a fine-grained token restricted to `NebilI/NebilI.r-universe.dev`
+with **Contents: read and write**. Do not put the token in source files or logs.
+
+For **HTTP 403**, check repository access, Contents permissions, any required
+organization approval, and API rate limits. The sync exits without cloning,
+committing, or pushing on either error; it does not fall back to an empty
+registry or an unauthenticated fetch.
+
+After correcting the secret, use **Re-run failed jobs** on the failed release
+run. The release asset may already have uploaded successfully; the existing
+release can be reused without a version bump. The registry update still
+upserts only `harmorust`, preserving every other package and its metadata.
+
 ## Owner-only GitHub steps
 
 These cannot be done from the package tree:
@@ -76,7 +94,7 @@ These cannot be done from the package tree:
 2. Keep **Actions secret** `R_UNIVERSE_REGISTRY_TOKEN` on `NebilI/harmony-rs`
    (classic PAT or fine-grained token with contents read/write on
    `NebilI/NebilI.r-universe.dev` only). Recreate it if publish logs say the
-   secret is missing.
+   secret is missing or GitHub rejects it with HTTP 401.
 3. Glance at deploy keys, webhooks, and other Actions secrets before any
    future visibility change; nothing in git should hold token values.
 4. Confirm the [R-universe GitHub app](https://github.com/apps/r-universe)

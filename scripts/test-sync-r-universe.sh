@@ -95,6 +95,61 @@ else
   fi
 fi
 
+# Preserve arbitrary neighbors, their metadata, and their relative order.
+cat >"$tmpdir/neighbors.json" <<'JSON'
+[
+  {"package": "seurust", "branch": "v0.3.0", "metadata": {"enabled": true}},
+  {"package": "harmorust", "branch": "v0.1.0"},
+  {"package": "another-package", "url": "https://example.org/repo", "extra": [1, 2]},
+  {"package": "harmorust", "branch": "stale-duplicate"}
+]
+JSON
+"$sync" v0.1.1 \
+  --from-file "$tmpdir/neighbors.json" \
+  --to-file "$tmpdir/neighbors-after.json"
+python3 - "$tmpdir/neighbors.json" "$tmpdir/neighbors-after.json" <<'PY'
+import json, sys
+before = json.load(open(sys.argv[1]))
+after = json.load(open(sys.argv[2]))
+assert [p for p in before if p["package"] != "harmorust"] == [
+    p for p in after if p["package"] != "harmorust"
+]
+assert [p["package"] for p in after] == ["seurust", "harmorust", "another-package"]
+assert after[1]["branch"] == "v0.1.1"
+PY
+echo "PASS: arbitrary neighbors survive duplicate harmorust cleanup"
+pass=$((pass + 1))
+
+# Authentication failures must stop before cloning or writing a registry.
+mkdir "$tmpdir/bin"
+cat >"$tmpdir/bin/curl" <<'SH'
+#!/usr/bin/env bash
+printf '%s' "$TEST_HTTP_CODE"
+SH
+cat >"$tmpdir/bin/git" <<'SH'
+#!/usr/bin/env bash
+touch "$TEST_GIT_MARKER"
+exit 1
+SH
+chmod +x "$tmpdir/bin/curl" "$tmpdir/bin/git"
+for code in 401 403; do
+  if PATH="$tmpdir/bin:$PATH" \
+      TEST_HTTP_CODE="$code" TEST_GIT_MARKER="$tmpdir/git-called" \
+      R_UNIVERSE_REGISTRY_TOKEN="test-invalid-token" UNIVERSE_TOKEN="test-invalid-token" \
+      PACKAGES_JSON_URL="" \
+      "$sync" v0.1.1 >"$tmpdir/auth.out" 2>"$tmpdir/auth.err"; then
+    echo "FAIL: HTTP $code should have stopped the sync" >&2
+    fail=$((fail + 1))
+  else
+    assert_eq "HTTP $code gives actionable token error" \
+      "$(grep -c '::error::.*R_UNIVERSE_REGISTRY_TOKEN' "$tmpdir/auth.err")" "1"
+    assert_eq "HTTP $code never calls git" \
+      "$([[ ! -e "$tmpdir/git-called" ]] && echo True || echo False)" "True"
+    assert_eq "HTTP $code never reports a successful update" \
+      "$(grep -c 'harmorust entry' "$tmpdir/auth.out" || true)" "0"
+  fi
+done
+
 echo
 echo "Passed: $pass  Failed: $fail"
 [[ "$fail" -eq 0 ]]
